@@ -7,7 +7,7 @@ out=$(mkdir -p "${PROOF_OUTPUT:-artifacts/gitops}" && cd "${PROOF_OUTPUT:-artifa
 work=$(mktemp -d)
 cluster="governor-iac-$(basename "$work" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9' | tail -c 9)"
 mkdir "$work/tf"
-cp terraform/*.tf terraform/.terraform.lock.hcl "$work/tf/"
+cp terraform/cli/*.tf "$work/tf/"
 export TF_VAR_cluster_name="$cluster" TF_VAR_api_port=16443 TF_VAR_lb_host_port=18080
 export GOVERNOR_CLUSTER_NAME="$cluster" KUBECONFIG="$work/kubeconfig"
 export GOVERNOR_REVISION="${GOVERNOR_REVISION:-$(git rev-parse HEAD)}"
@@ -31,7 +31,10 @@ finish() {
     if [[ -f "$work/tf/terraform.tfstate" ]]; then
         terraform -chdir="$work/tf" destroy -auto-approve -input=false > "$out/destroy.txt" 2>&1
     fi
-    k3d cluster delete "$cluster" > "$out/cleanup.txt" 2>&1
+    if k3d cluster list -o json | jq -e --arg n "$cluster" 'any(.[]; .name == $n)' >/dev/null; then
+        k3d cluster delete "$cluster" > "$out/cleanup.txt" 2>&1
+        [[ "$verdict" != PASS ]] || { verdict=FAIL; rc=1; }
+    fi
     if k3d cluster list -o json | jq -e --arg n "$cluster" 'all(.[]; .name != $n)' >/dev/null &&
        [[ -z "$(docker ps -a --filter "name=k3d-$cluster-" -q)" ]]; then cleanup_ok=true; fi
     [[ "$cleanup_ok" == true ]] || { verdict=FAIL; rc=1; }
@@ -43,10 +46,11 @@ finish() {
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-terraform -chdir="$work/tf" init -lockfile=readonly -input=false
+terraform -chdir="$work/tf" init -input=false
 terraform -chdir="$work/tf" validate
 stage=terraform_apply
 terraform -chdir="$work/tf" apply -auto-approve -input=false
+terraform -chdir="$work/tf" plan -detailed-exitcode -input=false > "$out/idempotence.txt"
 terraform -chdir="$work/tf" output -raw architecture_diagram > "$out/topology.mmd"
 stage=node_readiness
 (umask 077; k3d kubeconfig get "$cluster" > "$KUBECONFIG")
