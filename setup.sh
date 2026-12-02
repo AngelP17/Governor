@@ -120,7 +120,7 @@ provision_cluster() {
     
     # Initialize Terraform
     log_info "Initializing Terraform..."
-    terraform init -upgrade
+    terraform init -lockfile=readonly
     
     # Apply configuration
     log_info "Creating k3d cluster (this may take a few minutes)..."
@@ -128,8 +128,11 @@ provision_cluster() {
     
     # Wait for cluster to be ready
     log_info "Waiting for cluster nodes to be ready..."
-    sleep 10
-    kubectl wait --for=condition=Ready nodes --all --timeout=120s
+    export GOVERNOR_CLUSTER_NAME="$(terraform output -raw cluster_name)"
+    mkdir -p "${SCRIPT_DIR}/.governor"
+    export KUBECONFIG="${SCRIPT_DIR}/.governor/kubeconfig"
+    (umask 077; k3d kubeconfig get "$GOVERNOR_CLUSTER_NAME" > "$KUBECONFIG")
+    kubectl wait --for=condition=Ready nodes --all --timeout=300s
     
     cd "${SCRIPT_DIR}"
     log_success "k3d cluster provisioned"
@@ -145,11 +148,12 @@ build_and_import_image() {
     
     # Build the Docker image
     log_info "Building Docker image..."
-    docker build -t governor:latest .
+    image=$(kubectl set image --local -f "${SCRIPT_DIR}/manifests/deployment.yaml" -o jsonpath='{.spec.template.spec.containers[0].image}')
+    docker build -t "$image" .
     
     # Import into k3d cluster
     log_info "Importing image into k3d cluster..."
-    k3d image import governor:latest -c governor
+    k3d image import "$image" -c "$GOVERNOR_CLUSTER_NAME"
     
     cd "${SCRIPT_DIR}"
     log_success "Docker image built and imported"
@@ -202,7 +206,7 @@ run_smoke_tests() {
     log_step "Running smoke tests..."
     
     chmod +x "${SCRIPT_DIR}/test_deployment.sh"
-    "${SCRIPT_DIR}/test_deployment.sh"
+    ENDPOINT_URL="$(terraform -chdir="${SCRIPT_DIR}/terraform" output -raw lb_endpoint)" "${SCRIPT_DIR}/test_deployment.sh"
     
     log_success "Smoke tests passed"
 }

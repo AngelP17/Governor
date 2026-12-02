@@ -17,8 +17,8 @@ variable "server_count" {
   default     = 1
   
   validation {
-    condition     = var.server_count >= 1 && var.server_count <= 3
-    error_message = "Server count must be between 1 and 3."
+    condition     = contains([1, 3], var.server_count)
+    error_message = "Server count must be 1 or 3 (odd quorum)."
   }
 }
 
@@ -28,7 +28,7 @@ variable "agent_count" {
   default     = 2
   
   validation {
-    condition     = var.agent_count >= 1 && var.agent_count <= 5
+    condition     = var.agent_count >= 1 && var.agent_count <= 5 && floor(var.agent_count) == var.agent_count
     error_message = "Agent count must be between 1 and 5."
   }
 }
@@ -48,5 +48,5 @@ variable "lb_host_port" {
 variable "k3s_image" {
   description = "K3s image to use for the cluster nodes"
   type        = string
-  default     = "rancher/k3s:v1.28.5-k3s1"
+  default     = "rancher/k3s:v1.34.12-k3s1"
 }

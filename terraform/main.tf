@@ -61,17 +61,11 @@ resource "k3d_cluster" "governor" {
     disable_image_volume  = false
   }
 
-  # k3s runtime arguments
-  k3s {
-    extra_args {
-      arg          = "--disable=traefik"
-      node_filters = ["server:*"]
-    }
-  }
+  # Keep the packaged Traefik controller enabled: manifests/ingress.yaml uses it.
 
   # Kubeconfig behavior
   kubeconfig {
-    update_default_kubeconfig = true
-    switch_current_context    = true
+    update_default_kubeconfig = false
+    switch_current_context    = false
   }
 }
