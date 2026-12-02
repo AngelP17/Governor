@@ -4,14 +4,13 @@
 # Ingress rules allow:
 #   - Traffic from workloads in the same namespace on port 8080
 #   - Prometheus scraping from the monitoring namespace on port 8080
+#   - Traefik ingress controller pods in kube-system on port 8080
 #
 # Egress rules allow:
 #   - DNS resolution (port 53 UDP/TCP)
 #
-# Note:
-#   In k3d, host-to-service traffic is proxied through the cluster load balancer
-#   and is not selected by pod-level namespace selectors. This policy therefore
-#   stays conservative and avoids controller-specific label assumptions.
+# The k3s Traefik controller forwards ingress traffic from kube-system.
+# Both namespace and pod selectors are required for that exception.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -38,6 +37,16 @@ spec:
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: monitoring
+      ports:
+        - port: 8080
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
       ports:
         - port: 8080
           protocol: TCP
