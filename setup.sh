@@ -148,7 +148,7 @@ build_and_import_image() {
     
     # Build the Docker image
     log_info "Building Docker image..."
-    image=$(kubectl set image --local -f "${SCRIPT_DIR}/manifests/deployment.yaml" -o jsonpath='{.spec.template.spec.containers[0].image}')
+    image=$(kubectl create --dry-run=client --validate=false -f "${SCRIPT_DIR}/manifests/deployment.yaml" -o jsonpath='{.spec.template.spec.containers[0].image}')
     docker build -t "$image" .
     
     # Import into k3d cluster

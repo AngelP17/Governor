@@ -15,6 +15,7 @@ stage=init
 verdict=FAIL
 cleanup_ok=false
 image=
+image_built=false
 started=$(date -u +%FT%TZ)
 finish() {
     rc=$?
@@ -34,7 +35,7 @@ finish() {
     if k3d cluster list -o json | jq -e --arg n "$cluster" 'all(.[]; .name != $n)' >/dev/null &&
        [[ -z "$(docker ps -a --filter "name=k3d-$cluster-" -q)" ]]; then cleanup_ok=true; fi
     [[ "$cleanup_ok" == true ]] || { verdict=FAIL; rc=1; }
-    [[ -z "$image" ]] || docker image rm "$image" >/dev/null 2>&1
+    if "$image_built"; then docker image rm "$image" >/dev/null 2>&1; fi
     jq -n --arg verdict "$verdict" --arg stage "$stage" --arg revision "$GOVERNOR_REVISION" --arg commit "${GITHUB_SHA:-$(git rev-parse HEAD)}" --arg start "$started" --arg end "$(date -u +%FT%TZ)" --argjson cleanup "$cleanup_ok" '{verdict:$verdict,stage:$stage,source_revision:$revision,commit:$commit,started_at:$start,finished_at:$end,cleanup_verified:$cleanup}' > "$out/proof.json"
     rm -rf "$work"
     exit "$rc"
@@ -52,8 +53,10 @@ stage=node_readiness
 kubectl wait --for=condition=Ready nodes --all --timeout=300s
 kubectl get nodes -o json | jq -e '(.items|length)==3 and all(.items[]; any(.status.conditions[]; .type=="Ready" and .status=="True"))' >/dev/null
 stage=image_import
-image=$(kubectl set image --local -f manifests/deployment.yaml -o jsonpath='{.spec.template.spec.containers[0].image}')
+image=$(kubectl create --dry-run=client --validate=false -f manifests/deployment.yaml -o jsonpath='{.spec.template.spec.containers[0].image}')
+if docker image inspect "$image" >/dev/null 2>&1; then echo "Refusing to overwrite existing local image $image" >&2; exit 1; fi
 docker build -t "$image" app
+image_built=true
 k3d image import "$image" -c "$cluster"
 stage=gitops_sync
 bash setup_argocd.sh
