@@ -36,7 +36,7 @@ graph TB
             subgraph Mon["Namespace: monitoring"]
                 PROM["Prometheus Server"]
                 GRAF["Grafana Dashboard"]
-                ALERTS["Alert Rules<br/>8 SLO-based alerts"]
+                ALERTS["Alert Rules<br/>8 alert rules"]
             end
             subgraph GitNS["Namespace: argocd"]
                 ARGO["ArgoCD Controller"]
@@ -657,3 +657,13 @@ This will:
 MIT License - feel free to use this for your own portfolio!
 
 ---
+
+## Recovery proof
+
+Run `make proof` with Docker, k3d, kubectl, Helm, curl and jq. It creates a
+single-replica lab, cordons its node so the replacement will wait, deletes the
+pod and observes the ServiceDown rule. It then uncordons the node and waits
+for the pod and the alert to recover. The measured duration runs from
+uncordon to rollout readiness. Review `artifacts/latest/proof.json` and the
+saved Prometheus query results. See [claims](docs/CLAIMS.md) and
+[contributing](CONTRIBUTING.md).

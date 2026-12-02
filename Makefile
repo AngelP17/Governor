@@ -99,3 +99,7 @@ doctor:
 	@printf "%-14s" "kubeconform:" && (command -v kubeconform >/dev/null 2>&1 && kubeconform -version || echo "optional (go install)")
 	@printf "%-14s" "conftest:" && (command -v conftest >/dev/null 2>&1 && conftest --version || echo "optional (brew install conftest)")
 	@echo "Done."
+
+.PHONY: proof
+proof:
+	bash scripts/proof.sh
