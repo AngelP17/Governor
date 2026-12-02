@@ -19,7 +19,14 @@ cluster_created=false
 finish() {
     status=$?
     if [[ -n "$forward_pid" ]]; then kill "$forward_pid" 2>/dev/null || true; fi
-    if "$cluster_created"; then k3d cluster delete "$cluster" || true; fi
+    if "$cluster_created"; then
+        if [[ "$verdict" != PASS ]]; then
+            kubectl get events -A >"$out/events.txt" 2>&1 || true
+            kubectl logs deploy/governor >"$out/application.log" 2>&1 || true
+        fi
+        k3d cluster delete "$cluster" || true
+        docker image rm "governor-proof:$cluster" >/dev/null 2>&1 || true
+    fi
     jq -n --arg verdict "$verdict" --arg phase "$phase" --arg start "$start" \
         --arg end "$(date -u +%FT%TZ)" --arg runner "$(uname -sm)" \
         --argjson recovery "$recovery_seconds" \
