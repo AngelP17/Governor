@@ -30,3 +30,6 @@ ui/dist/
 *.egg-info/
 dist/
 build/
+
+/.governor/
+/artifacts/gitops/

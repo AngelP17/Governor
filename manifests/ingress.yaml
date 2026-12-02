@@ -13,12 +13,8 @@ metadata:
   name: governor
   labels:
     app: governor
-  annotations:
-    # Ingress class for k3d's built-in traefik (we disabled it, using nginx-style)
-    kubernetes.io/ingress.class: "traefik"
-    # Strip the /app prefix before forwarding to the backend
-    traefik.ingress.kubernetes.io/router.middlewares: ""
 spec:
+  ingressClassName: traefik
   rules:
     - http:
         paths:

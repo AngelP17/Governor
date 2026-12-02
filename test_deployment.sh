@@ -20,7 +20,7 @@ NC='\033[0m' # No Color
 # Configuration
 NAMESPACE="${NAMESPACE:-default}"
 DEPLOYMENT="governor"
-ENDPOINT_URL="http://localhost:8080"
+ENDPOINT_URL="${ENDPOINT_URL:-http://localhost:8080}"
 MAX_RETRIES=30
 RETRY_INTERVAL=2
 
@@ -46,11 +46,11 @@ test_pods_running() {
     
     if [[ ${ready_pods} -ge 1 ]]; then
         log_success "Pods running: ${ready_pods}"
-        ((TESTS_PASSED++))
+        ((++TESTS_PASSED))
         return 0
     else
         log_fail "No pods running"
-        ((TESTS_FAILED++))
+        ((++TESTS_FAILED))
         return 1
     fi
 }
@@ -66,11 +66,11 @@ test_pods_ready() {
     
     if [[ "${all_ready}" -ge "${desired}" ]]; then
         log_success "All ${all_ready}/${desired} replicas ready"
-        ((TESTS_PASSED++))
+        ((++TESTS_PASSED))
         return 0
     else
         log_fail "Only ${all_ready}/${desired} replicas ready"
-        ((TESTS_FAILED++))
+        ((++TESTS_FAILED))
         return 1
     fi
 }
@@ -86,17 +86,17 @@ test_health_endpoint() {
             local body=$(curl -s "${ENDPOINT_URL}/health" 2>/dev/null)
             if echo "${body}" | grep -q '"status".*"healthy"'; then
                 log_success "Health endpoint responding (HTTP ${response})"
-                ((TESTS_PASSED++))
+                ((++TESTS_PASSED))
                 return 0
             fi
         fi
         
-        ((retry++))
+        ((++retry))
         sleep ${RETRY_INTERVAL}
     done
     
     log_fail "Health endpoint not responding after ${MAX_RETRIES} retries"
-    ((TESTS_FAILED++))
+    ((++TESTS_FAILED))
     return 1
 }
 
@@ -107,11 +107,11 @@ test_metrics_endpoint() {
     
     if echo "${response}" | grep -q "http_requests_total"; then
         log_success "Metrics endpoint exposing Prometheus metrics"
-        ((TESTS_PASSED++))
+        ((++TESTS_PASSED))
         return 0
     else
         log_fail "Metrics endpoint not returning expected format"
-        ((TESTS_FAILED++))
+        ((++TESTS_FAILED))
         return 1
     fi
 }
@@ -121,11 +121,11 @@ test_service_exists() {
     
     if kubectl get service ${DEPLOYMENT} -n ${NAMESPACE} &>/dev/null; then
         log_success "Service '${DEPLOYMENT}' exists"
-        ((TESTS_PASSED++))
+        ((++TESTS_PASSED))
         return 0
     else
         log_fail "Service '${DEPLOYMENT}' not found"
-        ((TESTS_FAILED++))
+        ((++TESTS_FAILED))
         return 1
     fi
 }
@@ -135,11 +135,11 @@ test_ingress_exists() {
     
     if kubectl get ingress ${DEPLOYMENT} -n ${NAMESPACE} &>/dev/null; then
         log_success "Ingress '${DEPLOYMENT}' configured"
-        ((TESTS_PASSED++))
+        ((++TESTS_PASSED))
         return 0
     else
         log_fail "Ingress '${DEPLOYMENT}' not found"
-        ((TESTS_FAILED++))
+        ((++TESTS_FAILED))
         return 1
     fi
 }
@@ -162,7 +162,7 @@ wait_for_deployment() {
             fi
         fi
         
-        ((retry++))
+        ((++retry))
         echo -ne "\r  Waiting... (${retry}/${MAX_RETRIES})"
         sleep ${RETRY_INTERVAL}
     done
@@ -193,14 +193,14 @@ main() {
     echo ""
     
     # Kubernetes tests
-    test_pods_running
-    test_pods_ready
-    test_service_exists
-    test_ingress_exists
+    test_pods_running || true
+    test_pods_ready || true
+    test_service_exists || true
+    test_ingress_exists || true
     
     # Endpoint tests
-    test_health_endpoint
-    test_metrics_endpoint
+    test_health_endpoint || true
+    test_metrics_endpoint || true
     
     # Summary
     echo ""
