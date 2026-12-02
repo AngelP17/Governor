@@ -103,3 +103,7 @@ doctor:
 .PHONY: proof
 proof:
 	bash scripts/proof.sh
+
+.PHONY: gitops-proof
+gitops-proof:
+	bash scripts/gitops-proof.sh

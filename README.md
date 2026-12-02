@@ -258,7 +258,7 @@ chmod +x *.sh
 ./setup.sh
 ```
 
-The setup script uses the new Terraform-managed k3d CLI module in `terraform/cli`. See [the GitOps proof and migration notes](docs/gitops-proof.md). The original provider module is retained for legacy state cleanup. The new path is verified only when the linked proof passes.
+The setup script uses the new Terraform-managed k3d CLI module in `terraform/cli`. See [the GitOps proof and migration notes](docs/gitops-proof.md). The original provider module is retained for legacy state cleanup. The new path passed the [Terraform and GitOps proof](https://github.com/AngelP17/Governor/actions/runs/46991602004) on the merged PR #8. Run `make gitops-proof` to repeat it in an isolated disposable lab; the separate `make proof` covers Prometheus recovery.
 - Provision a 3-node k3d cluster via Terraform
 - Build and deploy the FastAPI application
 - Install Prometheus & Grafana monitoring
