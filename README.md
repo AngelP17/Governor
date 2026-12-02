@@ -233,7 +233,7 @@ Ensure you have these tools installed:
 
 ```bash
 # macOS installation
-brew install docker terraform kubectl helm k3d
+brew install docker terraform kubectl helm k3d jq
 ```
 
 | Tool | Purpose |
@@ -258,7 +258,7 @@ chmod +x *.sh
 ./setup.sh
 ```
 
-That's it! The setup script will:
+The setup script uses the new Terraform-managed k3d CLI module in `terraform/cli`. See [the GitOps proof and migration notes](docs/gitops-proof.md). The original provider module is retained for legacy state cleanup. The new path is verified only when the linked proof passes.
 - Provision a 3-node k3d cluster via Terraform
 - Build and deploy the FastAPI application
 - Install Prometheus & Grafana monitoring

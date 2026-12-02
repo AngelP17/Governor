@@ -92,6 +92,10 @@ check_prerequisites() {
         missing+=("helm (brew install helm)")
     fi
     
+    if ! command -v jq &> /dev/null; then
+        missing+=("jq")
+    fi
+
     # Check k3d
     if ! command -v k3d &> /dev/null; then
         missing+=("k3d (brew install k3d)")
@@ -116,15 +120,15 @@ check_prerequisites() {
 provision_cluster() {
     log_step "Provisioning k3d cluster with Terraform..."
     
-    cd "${SCRIPT_DIR}/terraform"
+    cd "${SCRIPT_DIR}/terraform/cli"
     
     # Initialize Terraform
     log_info "Initializing Terraform..."
-    terraform init -lockfile=readonly
+    terraform init -input=false
     
     # Apply configuration
     log_info "Creating k3d cluster (this may take a few minutes)..."
-    terraform apply -auto-approve
+    terraform apply -auto-approve -input=false
     
     # Wait for cluster to be ready
     log_info "Waiting for cluster nodes to be ready..."
@@ -206,7 +210,7 @@ run_smoke_tests() {
     log_step "Running smoke tests..."
     
     chmod +x "${SCRIPT_DIR}/test_deployment.sh"
-    ENDPOINT_URL="$(terraform -chdir="${SCRIPT_DIR}/terraform" output -raw lb_endpoint)" "${SCRIPT_DIR}/test_deployment.sh"
+    ENDPOINT_URL="$(terraform -chdir="${SCRIPT_DIR}/terraform/cli" output -raw lb_endpoint)" "${SCRIPT_DIR}/test_deployment.sh"
     
     log_success "Smoke tests passed"
 }
