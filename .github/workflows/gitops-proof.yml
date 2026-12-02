@@ -24,6 +24,10 @@ jobs:
         run: |
           curl -fsSL https://github.com/k3d-io/k3d/releases/download/v5.8.3/k3d-linux-amd64 -o "$RUNNER_TEMP/k3d"
           sudo install "$RUNNER_TEMP/k3d" /usr/local/bin/k3d
+      - name: Generate candidate multi-platform provider lock
+        run: |
+          terraform -chdir=terraform providers lock -platform=linux_amd64 -platform=darwin_arm64
+          cat terraform/.terraform.lock.hcl
       - name: Shell syntax and Terraform GitOps proof
         run: |
           for script in setup.sh setup_argocd.sh test_deployment.sh scripts/gitops-proof.sh; do bash -n "$script"; done
