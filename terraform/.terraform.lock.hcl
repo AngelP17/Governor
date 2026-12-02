@@ -5,6 +5,7 @@ provider "registry.terraform.io/pvotal-tech/k3d" {
   version     = "0.0.7"
   constraints = "~> 0.0.7"
   hashes = [
+    "h1:5hFF1FqNShTc4Gfv5xmXuzcfMxlsOygEez1oiPqXDa0=",
     "h1:nR53t9BR3GKv0Ia5sChZEYi3HXiC8sYna4Kd3tVgbHA=",
     "zh:1ada0ac98777b2348ad068dda53238934805a8222f28afb887752c836ffbf98d",
     "zh:27088117e25872e99a3f03b31165d38a207f6e8c5a4443070e282e6b0a06bd8a",
