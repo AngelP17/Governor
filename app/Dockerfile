@@ -51,7 +51,7 @@ COPY --from=builder /root/.local /home/appuser/.local
 ENV PATH=/home/appuser/.local/bin:$PATH
 
 # Copy application code
-COPY --chown=appuser:appgroup main.py .
+COPY --chown=appuser:appgroup main.py platform_api.py .
 
 # Switch to non-root user
 USER appuser
