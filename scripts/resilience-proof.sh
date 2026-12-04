@@ -16,12 +16,16 @@ image_built=false
 cluster_created=false
 cleanup=false
 hpa_replicas=null
+sustained_trials=0
+observer=
+ha_samples=null
 recovery_seconds=null
 worker=
 finish() {
     rc=$?
     trap - EXIT
     set +e
+    if [[ -n "$observer" ]]; then kill "$observer" 2>/dev/null; wait "$observer" 2>/dev/null; fi
     if "$cluster_created"; then
         kubectl --request-timeout=5s get events -A >"$out/events.txt" 2>&1
         kubectl --request-timeout=5s get pods -A -o wide >"$out/pods.txt" 2>&1
@@ -31,9 +35,10 @@ finish() {
     if "$image_built"; then docker image rm "$image" >/dev/null 2>&1; fi
     if [[ "$cleanup" != true ]]; then verdict=FAIL; rc=1; fi
     jq -n --arg commit "$revision" --arg verdict "$verdict" --arg stage "$stage" --arg worker "$worker" \
-        --argjson cleanup "$cleanup" --argjson replicas "$hpa_replicas" --argjson seconds "$recovery_seconds" '
+        --argjson cleanup "$cleanup" --argjson replicas "$hpa_replicas" --argjson seconds "$recovery_seconds" \
+        --argjson trials "$sustained_trials" --argjson samples "$ha_samples" '
         {commit:$commit,verdict:$verdict,stage:$stage,cleanup_verified:$cleanup,
-         hpa_ready_replicas:$replicas,stopped_worker:$worker,worker_recovery_seconds:$seconds,
+         hpa_ready_replicas:$replicas,sustained_trials:$trials,sustained_health_samples:$samples,stopped_worker:$worker,worker_recovery_seconds:$seconds,
          worker_measurement:"docker stop request to recovered pod UIDs and healthy service sample"}' >"$out/proof.json"
     rm -rf "$work"
     exit "$rc"
@@ -125,6 +130,47 @@ kubectl delete pod/governor-load --wait --timeout=90s
 kubectl delete hpa/governor-hpa
 kubectl scale deployment/governor --replicas=3
 kubectl rollout status deployment/governor --timeout=180s
+
+stage=sustained_pod_loss
+# Exercise the same ten-loss profile as the interactive demo, but wait for
+# distinct Ready replacements, probe independent service availability, and
+# fail on evidence gaps instead of simply reporting a countdown.
+(
+    trap 'exit 0' TERM
+    while true; do
+        if api_health; then healthy=true; else healthy=false; fi
+        printf '{"timestamp":"%s","healthy":%s}\n' "$(date -u +%FT%TZ)" "$healthy"
+        sleep 1
+    done
+) > "$out/sustained-health.jsonl" 2> "$out/sustained-health-errors.txt" &
+observer=$!
+for ((trial=1; trial<=10; trial++)); do
+    kubectl --request-timeout=5s get pods -l app=governor -o json >"$out/sustained-before-$trial.json"
+    read -r victim uid < <(jq -er '
+        [.items[] | select(.metadata.deletionTimestamp == null) |
+         select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))] |
+        if length == 3 then .[0] | [.metadata.name,.metadata.uid] | @tsv else empty end
+        ' "$out/sustained-before-$trial.json")
+    round=$SECONDS
+    kubectl delete pod "$victim" --wait=false --request-timeout=10s
+    replacement_ready() {
+        kubectl --request-timeout=5s get pods -l app=governor -o json >"$out/sustained-after-$trial.json" &&
+            jq -e --arg uid "$uid" '
+              [.items[] | select(.metadata.deletionTimestamp == null) |
+               select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))] |
+              length == 3 and all(.[]; .metadata.uid != $uid)
+            ' "$out/sustained-after-$trial.json" >/dev/null
+    }
+    wait_until 90 replacement_ready
+    ((sustained_trials+=1))
+    remaining=$((15 - (SECONDS-round)))
+    if ((remaining > 0)); then sleep "$remaining"; fi
+done
+kill "$observer"
+wait "$observer" || true
+observer=
+ha_samples=$(jq -sc '{total:length, healthy:(map(select(.healthy)) | length)}' "$out/sustained-health.jsonl")
+jq -e '.total >= 10 and .healthy == .total' <<<"$ha_samples" >/dev/null
 
 stage=worker_baseline
 baseline() {
