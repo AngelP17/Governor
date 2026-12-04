@@ -65,6 +65,13 @@ k3d image import "$image" -c "$cluster"
 stage=gitops_sync
 bash setup_argocd.sh
 kubectl rollout status deploy/governor --timeout=300s
+stage=workload_identity
+kubectl get pods -l app=governor -o json > "$out/workload-identity.json"
+jq -e '(.items|length)>0 and all(.items[];
+  .spec.automountServiceAccountToken == false and
+  .spec.securityContext.seccompProfile.type == "RuntimeDefault" and
+  ([.spec.volumes[]? | .projected.sources[]? | select(has("serviceAccountToken"))] | length) == 0
+)' "$out/workload-identity.json" >/dev/null
 stage=ingress
 for ((i=0;i<90;i++)); do
     if curl -fsS --max-time 5 http://127.0.0.1:18080/health >"$out/health.json" && jq -e '.status=="healthy"' "$out/health.json" >/dev/null; then break; fi

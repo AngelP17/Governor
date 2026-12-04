@@ -58,8 +58,13 @@ spec:
                         - governor
                 topologyKey: kubernetes.io/hostname
       
+      # The HTTP demo workload does not need Kubernetes API credentials.
+      automountServiceAccountToken: false
+
       # Security context at pod level
       securityContext:
+        seccompProfile:
+          type: RuntimeDefault
         runAsNonRoot: true
         runAsUser: 1000
         runAsGroup: 1000
