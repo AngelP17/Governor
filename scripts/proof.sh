@@ -2,7 +2,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-for command in docker k3d kubectl helm curl jq; do command -v "$command" >/dev/null; done
+for command in docker k3d kubectl helm curl jq python3 git; do command -v "$command" >/dev/null; done
 out=${PROOF_OUTPUT:-artifacts/latest}
 mkdir -p "$out" tmp
 work=$(mktemp -d tmp/recovery.XXXXXX)
@@ -14,6 +14,8 @@ start=$(date -u +%FT%TZ)
 verdict=FAIL
 phase=setup
 recovery_seconds=null
+replacement_trials='[]'
+commit=$(git rev-parse HEAD)
 forward_pid=
 cluster_created=false
 finish() {
@@ -29,8 +31,9 @@ finish() {
     fi
     jq -n --arg verdict "$verdict" --arg phase "$phase" --arg start "$start" \
         --arg end "$(date -u +%FT%TZ)" --arg runner "$(uname -sm)" \
-        --argjson recovery "$recovery_seconds" \
-        '{verdict:$verdict, stage:$phase, started_at:$start, finished_at:$end, runner:$runner, recovery_seconds:$recovery}' >"$out/proof.json"
+        --argjson recovery "$recovery_seconds" --argjson trials "$replacement_trials" \
+        --arg commit "$commit" \
+        '{verdict:$verdict, stage:$phase, started_at:$start, finished_at:$end, runner:$runner, commit:$commit, alert_restoration_seconds:$recovery, recovery_seconds:$recovery, pod_replacement:{measurement:"delete request to distinct Ready pod", trials:$trials, mean_seconds:(if ($trials|length)>0 then ($trials|map(.seconds)|add/length) else null end), max_seconds:(if ($trials|length)>0 then ($trials|map(.seconds)|max) else null end)}}' >"$out/proof.json"
     rm -rf -- "$work"
     exit "$status"
 }
@@ -91,5 +94,30 @@ kubectl uncordon "$node"
 kubectl rollout status deploy/governor --timeout=180s
 recovery_seconds=$((SECONDS - began))
 wait_query "($replicas == 1) unless on(namespace) $alert" "$out/alert-resolved.json"
+phase=repeated_replacement
+ready_pod() {
+    kubectl --request-timeout=5s get pods -l app=governor -o json | jq -er --arg excluded "${1:-}" '
+        [.items[] | select(.metadata.uid != $excluded and .metadata.deletionTimestamp == null) |
+         select(any(.status.conditions[]?; .type == "Ready" and .status == "True"))] |
+        if length == 1 then .[0] | [.metadata.name,.metadata.uid] | @tsv else empty end'
+}
+for ((trial=1;trial<=5;trial++)); do
+    pod=$(ready_pod)
+    IFS=$'\t' read -r old_name old_uid <<<"$pod"
+    began=$(python3 -c 'import time; print(time.monotonic_ns())')
+    kubectl delete pod "$old_name" --wait=false --request-timeout=10s
+    deadline=$((SECONDS + 120))
+    replacement=
+    while ((SECONDS < deadline)); do
+        if replacement=$(ready_pod "$old_uid"); then break; fi
+        sleep 1
+    done
+    [[ -n "$replacement" ]] || { echo "No distinct Ready pod observed in trial $trial" >&2; exit 1; }
+    ended=$(python3 -c 'import time; print(time.monotonic_ns())')
+    IFS=$'\t' read -r new_name new_uid <<<"$replacement"
+    replacement_trials=$(jq -c --arg old "$old_name" --arg new "$new_name" --arg old_uid "$old_uid" \
+        --arg new_uid "$new_uid" --argjson seconds "$(python3 -c 'import sys; print(round((int(sys.argv[2])-int(sys.argv[1]))/1e9, 3))' "$began" "$ended")" \
+        '. + [{previous_pod:$old, replacement_pod:$new, previous_uid:$old_uid, replacement_uid:$new_uid, seconds:$seconds}]' <<<"$replacement_trials")
+done
 phase=complete
 verdict=PASS

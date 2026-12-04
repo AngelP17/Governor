@@ -8,6 +8,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: azure/setup-kubectl@v4
       - uses: azure/setup-helm@v4
         with:

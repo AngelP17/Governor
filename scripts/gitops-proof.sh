@@ -80,6 +80,38 @@ done
 jq -e '.status=="healthy"' "$out/health.json" >/dev/null
 curl -fsS --max-time 5 http://127.0.0.1:18080/metrics > "$out/metrics.txt"
 grep -q http_requests_total "$out/metrics.txt"
+stage=network_policy
+# On this disposable cluster use equivalent clients outside the workload. A
+# positive control to the exact same ClusterIP distinguishes deny from app failure.
+kubectl get networkpolicy governor-netpol -o json > "$out/network-policy.json"
+kubectl create namespace governor-policy-probe
+for namespace in default governor-policy-probe; do
+    kubectl -n "$namespace" run policy-probe --image=curlimages/curl:8.12.1 --restart=Never --command -- sleep 600
+    kubectl -n "$namespace" wait --for=condition=Ready pod/policy-probe --timeout=120s
+done
+service_ip=$(kubectl get service governor -o jsonpath='{.spec.clusterIP}')
+[[ -n "$service_ip" && "$service_ip" != None ]]
+url="http://$service_ip:8080/health"
+check_allowed() {
+    kubectl -n default exec policy-probe -- curl --fail --silent --show-error --noproxy '*' --max-time 5 "$url" |
+        jq -e '.status == "healthy"' >/dev/null
+}
+check_allowed
+for ((attempt=1; attempt<=3; attempt++)); do
+    # Capture curl's exit code inside the pod so exec/image failures cannot pass.
+    set +e
+    kubectl -n governor-policy-probe exec policy-probe -- sh -c '
+        rc=0
+        curl --fail --silent --show-error --noproxy "*" --connect-timeout 3 --max-time 5 "$1" || rc=$?
+        printf "\\nCURL_STATUS=%s\\n" "$rc"
+    ' probe "$url" > "$out/network-denied-$attempt.txt" 2>&1
+    rc=$?
+    set -e
+    [[ "$rc" == 0 ]]
+    grep -qx 'CURL_STATUS=28' "$out/network-denied-$attempt.txt"
+done
+check_allowed
+jq -n --arg service "$service_ip" '{service_ip:$service, same_namespace:"allowed", isolated_namespace:"timed_out", denied_attempts:3}' > "$out/network-verdict.json"
 stage=drift_recovery
 kubectl label deployment governor app=governor-drift --overwrite
 [[ "$(kubectl get deploy governor -o jsonpath='{.metadata.labels.app}')" == governor-drift ]]
