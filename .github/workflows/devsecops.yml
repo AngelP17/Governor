@@ -208,44 +208,10 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
       
-      # ========================================================================
-      # Update the deployment manifest with new image tag
-      # This triggers ArgoCD to sync the new version automatically
-      # ========================================================================
-      - name: Update deployment manifest
+      - name: Publish the scanned image to the current main manifest
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-        run: |
-          NEW_IMAGE="${DOCKERHUB_USERNAME}/governor:${{ github.sha }}"
-          echo "📝 Updating deployment to: ${NEW_IMAGE}"
-
-          # Use sed to update the image tag in deployment.yaml
-          sed -i "s|image: .*governor:.*|image: ${NEW_IMAGE}|g" manifests/deployment.yaml
-
-          # Show the change
-          grep "image:" manifests/deployment.yaml
-      
-      - name: Commit and push changes
-        run: |
-          git config user.name "GitHub Actions Bot"
-          git config user.email "actions@github.com"
-
-          git add manifests/deployment.yaml
-
-          # Check if there are changes to commit
-          if git diff --staged --quiet; then
-            echo "✅ No changes to commit - manifest already up to date"
-            exit 0
-          fi
-
-          # Commit and push with retry logic
-          git commit -m "🚀 Deploy: Update image to ${{ github.sha }}"
-
-          # Pull latest changes in case of race condition, then push
-          git pull --rebase origin main
-          git push origin main
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/publish-gitops-image.sh "$GITHUB_SHA" "$DOCKERHUB_USERNAME"
 
   validate-repo:
     name: Validate Repo Artifacts
@@ -267,10 +233,15 @@ jobs:
         run: |
           bash -n chaos_monkey.sh
           bash -n demo-chaos.sh
+          bash -n scripts/publish-gitops-image.sh
+          bash -n scripts/test-gitops-publication.sh
           bash -n scripts/capture_incident_snapshot.sh
           bash -n scripts/remediate_pod_crash.sh
           bash -n scripts/remediate_high_latency.sh
           bash -n scripts/remediate_deployment_rollback.sh
+
+      - name: Test GitOps publication against disposable Git repositories
+        run: bash scripts/test-gitops-publication.sh
 
       - name: Validate Python scripts
         run: |
