@@ -1,0 +1,31 @@
+name: HPA and worker resilience proof
+on:
+  pull_request:
+    paths: ['app/**','manifests/**','scripts/resilience-proof.sh','.github/workflows/resilience-proof.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resilience:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: azure/setup-kubectl@v4
+        with:
+          version: v1.34.1
+      - name: Install k3d
+        run: |
+          curl -fsSL https://github.com/k3d-io/k3d/releases/download/v5.9.0/k3d-linux-amd64 -o "$RUNNER_TEMP/k3d"
+          sudo install "$RUNNER_TEMP/k3d" /usr/local/bin/k3d
+      - name: Verify HPA scale-up and worker-loss recovery
+        run: |
+          bash -n scripts/resilience-proof.sh
+          make resilience-proof
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: governor-resilience
+          path: artifacts/resilience

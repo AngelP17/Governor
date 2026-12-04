@@ -107,3 +107,7 @@ proof:
 .PHONY: gitops-proof
 gitops-proof:
 	bash scripts/gitops-proof.sh
+
+.PHONY: resilience-proof
+resilience-proof:
+	bash scripts/resilience-proof.sh
