@@ -39,7 +39,7 @@ finish() {
        [[ -z "$(docker ps -a --filter "name=k3d-$cluster-" -q)" ]]; then cleanup_ok=true; fi
     [[ "$cleanup_ok" == true ]] || { verdict=FAIL; rc=1; }
     if "$image_built"; then docker image rm "$image" >/dev/null 2>&1; fi
-    jq -n --arg verdict "$verdict" --arg stage "$stage" --arg revision "$GOVERNOR_REVISION" --arg commit "${GITHUB_SHA:-$(git rev-parse HEAD)}" --arg start "$started" --arg end "$(date -u +%FT%TZ)" --argjson cleanup "$cleanup_ok" '{verdict:$verdict,stage:$stage,source_revision:$revision,commit:$commit,started_at:$start,finished_at:$end,cleanup_verified:$cleanup}' > "$out/proof.json"
+    jq -n --arg verdict "$verdict" --arg stage "$stage" --arg revision "$GOVERNOR_REVISION" --arg commit "$(git rev-parse HEAD)" --arg start "$started" --arg end "$(date -u +%FT%TZ)" --argjson cleanup "$cleanup_ok" '{verdict:$verdict,stage:$stage,source_revision:$revision,commit:$commit,started_at:$start,finished_at:$end,cleanup_verified:$cleanup}' > "$out/proof.json"
     rm -rf "$work"
     exit "$rc"
 }
@@ -93,25 +93,65 @@ service_ip=$(kubectl get service governor -o jsonpath='{.spec.clusterIP}')
 [[ -n "$service_ip" && "$service_ip" != None ]]
 url="http://$service_ip:8080/health"
 check_allowed() {
-    kubectl -n default exec policy-probe -- curl --fail --silent --show-error --noproxy '*' --max-time 5 "$url" |
+    kubectl --request-timeout=10s -n "$1" exec policy-probe -- curl --fail --silent --show-error --noproxy '*' --max-time 5 "$url" |
         jq -e '.status == "healthy"' >/dev/null
 }
-check_allowed
-for ((attempt=1; attempt<=3; attempt++)); do
-    # Capture curl's exit code inside the pod so exec/image failures cannot pass.
-    set +e
-    kubectl -n governor-policy-probe exec policy-probe -- sh -c '
+check_denied() {
+    local destination=$1
+    # Return code 7 is an immediate connection reject; 28 is a timeout.
+    # Inspect the exit inside the pod so kubectl/exec failures cannot pass.
+    kubectl --request-timeout=10s -n governor-policy-probe exec policy-probe -- sh -c '
         rc=0
         curl --fail --silent --show-error --noproxy "*" --connect-timeout 3 --max-time 5 "$1" || rc=$?
         printf "\\nCURL_STATUS=%s\\n" "$rc"
-    ' probe "$url" > "$out/network-denied-$attempt.txt" 2>&1
-    rc=$?
-    set -e
-    [[ "$rc" == 0 ]]
-    grep -qx 'CURL_STATUS=28' "$out/network-denied-$attempt.txt"
+    ' probe "$url" > "$destination" 2>&1 &&
+        grep -Eq '^CURL_STATUS=(7|28)$' "$destination"
+}
+check_allowed default
+check_denied "$out/network-denied-before.txt" || { cat "$out/network-denied-before.txt" >&2; exit 1; }
+
+# On the disposable cluster only, open a narrow control for the same isolated
+# client, verify it can actually reach the same destination, then remove it.
+# This distinguishes policy enforcement from an unrelated broken network path.
+kubectl apply -f - <<'POLICY'
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: governor-policy-probe-control
+  namespace: default
+spec:
+  podSelector:
+    matchLabels:
+      app: governor
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: governor-policy-probe
+          podSelector:
+            matchLabels:
+              run: policy-probe
+      ports:
+        - port: 8080
+          protocol: TCP
+POLICY
+for ((attempt=1; attempt<=15; attempt++)); do
+    if check_allowed governor-policy-probe; then break; fi
+    sleep 2
 done
-check_allowed
-jq -n --arg service "$service_ip" '{service_ip:$service, same_namespace:"allowed", isolated_namespace:"timed_out", denied_attempts:3}' > "$out/network-verdict.json"
+check_allowed governor-policy-probe
+kubectl delete networkpolicy governor-policy-probe-control
+for ((attempt=1; attempt<=15; attempt++)); do
+    if check_denied "$out/network-denied-restored.txt"; then break; fi
+    sleep 2
+done
+for ((attempt=1; attempt<=3; attempt++)); do
+    destination="$out/network-denied-$attempt.txt"
+    check_denied "$destination" || { cat "$destination" >&2; exit 1; }
+done
+check_allowed default
+jq -n --arg service "$service_ip" '{service_ip:$service, same_namespace:"allowed", isolated_before:"blocked", isolated_control:"allowed", isolated_after:"blocked", denied_attempts_after_control:3}' > "$out/network-verdict.json"
 stage=drift_recovery
 kubectl label deployment governor app=governor-drift --overwrite
 [[ "$(kubectl get deploy governor -o jsonpath='{.metadata.labels.app}')" == governor-drift ]]
