@@ -4,7 +4,7 @@
 
 **Production-style Kubernetes reliability platform for failure injection, observability, incident context capture, and runbook-driven recovery.**
 
-Built for technical interviews and portfolio demonstrations. 100% local execution using k3d, Docker Desktop, and free tools only.
+Runs entirely on a local machine with k3d, Docker and free tools; no cloud account or paid service is needed.
 
 ---
 
@@ -654,7 +654,7 @@ This will:
 
 ## License
 
-MIT License - feel free to use this for your own portfolio!
+MIT. See [LICENSE](LICENSE).
 
 ---
 
