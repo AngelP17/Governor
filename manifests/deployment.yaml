@@ -74,7 +74,7 @@ spec:
         - name: governor
           # Image tag is updated by GitOps workflow
           # FORMAT: your-dockerhub-username/governor:TAG
-          image: angellpt/governor:518f02fab3e78a9f4991a4dbb412ad7cdc6a75a2
+          image: angellpt/governor:da566d01e9d7dd93e22ea0955d4ce9d33d809100
           imagePullPolicy: IfNotPresent
           
           ports:
