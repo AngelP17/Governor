@@ -607,7 +607,7 @@ async def platform_runbook_dry_run(runbook_id: str) -> dict[str, Any]:
             "command": None,
             "output": None,
         }
-    command = f"DRY_RUN=true {runbook['script']} incidents/INC-20260422153045"
+    command = f"DRY_RUN=true {runbook['script']} incidents/<incident-id>"
     output = (
         f"[DRY RUN] Would execute: {command}\n"
         f"[DRY RUN] Steps: check pods -> capture events -> verify readiness -> log result\n"
@@ -663,11 +663,11 @@ async def platform_runbook_execute(runbook_id: str) -> dict[str, Any]:
             "command": None,
             "output": None,
         }
-    command = f"{runbook['script']} incidents/INC-20260422153045"
+    command = f"{runbook['script']} incidents/<incident-id>"
     output = (
         f"[SIMULATED] {command}\n"
         f"[SIMULATED] Steps: check pods -> review events -> verify readiness -> log result\n"
-        f"[SIMULATED] The script was not called. Run it from a shell to act on a cluster."
+        f"[SIMULATED] The script was not called. To act on a cluster, run it from a shell with the folder of a captured incident."
     )
     duration_ms = int((time.monotonic() - started_monotonic) * 1000) or 12400
     _record_runbook(

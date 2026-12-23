@@ -10,9 +10,9 @@ import { formatDateTime, formatSeconds } from "../lib/format";
 import type { Runbook, RunbookResult } from "../lib/types";
 
 const commandFor = (runbook: Runbook) => {
-  if (runbook.id === "pod-crash") return "DRY_RUN=true scripts/remediate_pod_crash.sh incidents/INC-20260422153045";
-  if (runbook.id === "high-latency") return "DRY_RUN=true scripts/remediate_high_latency.sh incidents/INC-20260422153045";
-  if (runbook.id === "deployment-rollback") return "DRY_RUN=true scripts/remediate_deployment_rollback.sh incidents/INC-20260422153045";
+  if (runbook.id === "pod-crash") return "DRY_RUN=true scripts/remediate_pod_crash.sh incidents/<incident-id>";
+  if (runbook.id === "high-latency") return "DRY_RUN=true scripts/remediate_high_latency.sh incidents/<incident-id>";
+  if (runbook.id === "deployment-rollback") return "DRY_RUN=true scripts/remediate_deployment_rollback.sh incidents/<incident-id>";
   return "kubectl get pods -n kube-system -l k8s-app=kube-dns";
 };
 
