@@ -207,15 +207,15 @@ The UI never blocks on the backend. If the FastAPI service is offline, every rou
 | kubeconform | `make validate-k8s` | Validates Kubernetes manifest schemas before merge |
 | Burn-Rate Alerting | `monitoring/prometheus-rules.yaml` | Fast-burn and slow-burn error budget alerts in addition to threshold alerts |
 
-Alerting includes both threshold-based rules and burn-rate-style rules so the repo demonstrates SRE error-budget thinking, not only basic symptom thresholds.
+Alerting includes both threshold-based rules and burn-rate-style rules so you are paged on error-budget burn, not only on basic symptom thresholds.
 
 ---
 
 ## Quick Start
 
-### Fastest Portfolio Demo
+### Fastest Local Demo
 
-Use this path when you want to review the control-plane UI without provisioning Kubernetes:
+Use this path when you want to try the control-plane UI without provisioning Kubernetes:
 
 ```bash
 # Terminal 1: API
@@ -270,7 +270,7 @@ The setup script uses the new Terraform-managed k3d CLI module in `terraform/cli
 
 ### Resilience Control Plane UI
 
-Governor UI is a local-first reliability control plane for demonstrating Kubernetes failure recovery, SLO validation, incident context capture, runbook mapping, and auditability. It converts the repo's scripts, manifests, metrics, and incident artifacts into a guided operational surface for Platform/SRE portfolio review.
+Governor UI is a local-first reliability control plane for practicing Kubernetes failure recovery, SLO validation, incident context capture, runbook mapping, and auditability. It converts the repo's scripts, manifests, metrics, and incident artifacts into one guided operational surface.
 
 ```bash
 # Terminal 1: API
@@ -321,8 +321,7 @@ Controls mapped to repo artifacts with risk reduction explanations and known bou
 ![Controls](ui/docs/ui-screenshots/08-controls.png)
 
 #### Guided Walkthrough
-Five-step portfolio narrative for SRE and Platform Engineer hiring conversations.
-![Demo](ui/docs/ui-screenshots/09-demo.png)
+Five steps from a healthy cluster through failure injection, detection and recovery to the audit trail. Open `/demo` in the UI.
 
 #### Postmortem Generator
 One-click draft postmortem from any incident detail page, with copy and download as `.md`.
@@ -479,7 +478,7 @@ governor/
 
 ---
 
-## Skills Demonstrated
+## What's Included
 
 ### Infrastructure & Automation
 - ✅ **Terraform** - Infrastructure as Code for k3d clusters
@@ -628,7 +627,7 @@ This will:
 - [Architecture](docs/architecture.md) - Full system architecture with Mermaid diagrams
 - [Remediation Contract](docs/remediation-contract.md)
 - [Production SRE Alignment](docs/production-sre-alignment.md)
-- [Demo Script](docs/demo-script.md)
+- [Guided Demo](docs/demo-script.md)
 - [Alert Webhook Demo](docs/alert-webhook-demo.md)
 - [Operational Feedback Loop](docs/operational-feedback-loop.md)
 - [AWS Deployment Plan](docs/aws-deployment-plan.md)

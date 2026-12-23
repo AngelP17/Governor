@@ -529,7 +529,7 @@ flowchart TB
 
 - [Remediation Contract](remediation-contract.md)
 - [Production SRE Alignment](production-sre-alignment.md)
-- [Demo Script](demo-script.md)
+- [Guided Demo](demo-script.md)
 - [Alert Webhook Demo](alert-webhook-demo.md)
 - [Operational Feedback Loop](operational-feedback-loop.md) - Full incident lifecycle documentation
 - [AWS Deployment Plan](aws-deployment-plan.md) - k3d to EKS migration guide

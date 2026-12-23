@@ -2,9 +2,9 @@
 
 ## Project Mission
 
-This repo is **Governor**, a local-first Kubernetes reliability platform for portfolio demos. A governor is a control mechanism that keeps a machine within safe operating limits. That is the entire job of this project: detect when Kubernetes services fall outside SLO bounds, drive them back inside, and keep an auditable record of what happened. The system covers failure injection, SLO validation, incident context capture, runbook mapping, remediation audit trails, monitoring, policy checks, and GitOps using k3d, FastAPI, React/Vite, Prometheus/Grafana, ArgoCD, Terraform, and shell automation.
+This repo is **Governor**, a local-first Kubernetes reliability platform. A governor is a control mechanism that keeps a machine within safe operating limits. That is the entire job of this project: detect when Kubernetes services fall outside SLO bounds, drive them back inside, and keep an auditable record of what happened. The system covers failure injection, SLO validation, incident context capture, runbook mapping, remediation audit trails, monitoring, policy checks, and GitOps using k3d, FastAPI, React/Vite, Prometheus/Grafana, ArgoCD, Terraform, and shell automation.
 
-Optimize future changes for reviewer clarity and repeatable local verification. Do not turn this into a production-hosted platform unless the user explicitly asks.
+Optimize future changes for user clarity and repeatable local verification. Do not turn this into a production-hosted platform unless the user explicitly asks.
 
 ## Repo Map
 
@@ -87,7 +87,7 @@ Notes:
 
 - Keep public API paths stable: `/health`, `/metrics`, `/simulate-crash`, and `/platform/*`.
 - Keep Kubernetes, Terraform, remediation, chaos, and GitOps behavior unchanged unless fixing a documented bug.
-- Platform API data is a portfolio/demo contract. If a value is simulated or sample-backed, keep that clear in docs or UI labels.
+- Platform API data is a demo contract. If a value is simulated or sample-backed, keep that clear in docs or UI labels.
 - Remediation execution paths must remain local-demo oriented and auditable. Do not add auto-remediation against shared or production environments.
 - Shell scripts should stay `set -euo pipefail` where already present, with dry-run support preserved for remediation scripts.
 

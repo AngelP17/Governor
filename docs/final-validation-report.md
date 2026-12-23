@@ -23,11 +23,11 @@ Date: 2026-04-22
 - `NetworkPolicy` is conservative by design: it allows namespace-local service traffic, Prometheus scraping from `monitoring`, and DNS egress without assuming a specific ingress controller label set.
 - `kubeconform` and `conftest` are optional for local development and mandatory in the GitHub Actions `validate-repo` job.
 
-## Reviewer Summary
+## Summary
 
 The repository now has:
 
 - Kubernetes production controls: `NetworkPolicy`, `PodDisruptionBudget`, and `HorizontalPodAutoscaler`
 - Optional local and strict CI validation for schema and policy checks
 - Eight Prometheus alert rules, including fast-burn and slow-burn error-budget alerts
-- Closed-loop incident artifacts, runbooks, remediation decision records, and reviewer-facing sample outputs
+- Closed-loop incident artifacts, runbooks, remediation decision records, and sample outputs

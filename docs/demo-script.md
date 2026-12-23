@@ -1,8 +1,8 @@
-# Demo Script — 3-Minute Interview Walkthrough
+# Guided demo
 
-## Setup (pre-demo)
+Break a pod on a local cluster, watch Kubernetes recover it, and read the records Governor leaves behind. It takes about five minutes once the cluster is up.
 
-Run these commands before the interview starts:
+## Set up
 
 ```bash
 k3d cluster create governor || true
@@ -15,21 +15,15 @@ kubectl port-forward svc/grafana 3000:3000 &
 kubectl apply -f k8s/load-generator.yaml
 ```
 
-Verify:
+Check that all three pods show `Running` and `1/1 Ready`:
 
 ```bash
 kubectl get pods -l app=governor
 ```
 
-All 3 pods should show `Running` with `1/1 Ready`.
+## 1. Look at the baseline
 
----
-
-## Minute 0-1: Architecture
-
-**What to say:** "This is a self-healing Kubernetes demo. Three replicas of a stateless app sit behind a Deployment with rolling updates, pod anti-affinity, and security hardening. Prometheus collects metrics, Grafana visualizes them, and ArgoCD handles GitOps delivery."
-
-**What to show:**
+Three replicas of a stateless app sit behind a Deployment with rolling updates, pod anti-affinity and a hardened security context. Prometheus collects the metrics, Grafana charts them, and ArgoCD keeps the cluster in line with Git.
 
 ```bash
 kubectl get pods -o wide
@@ -37,31 +31,19 @@ kubectl top pods
 argocd app get governor
 ```
 
-**Key talking point:** Demonstrates infrastructure-as-code mindset and production-grade Kubernetes configuration.
+## 2. Inject a failure
 
----
-
-## Minute 1-2: Chaos Incident
-
-**What to say:** "Now I will inject a pod failure using the chaos monkey script. It picks a random victim, kills it, and tracks how long the cluster takes to recover. It validates the result against a 30-second SLO."
-
-**What to show:**
+The chaos script picks a random pod, kills it, and measures how long the cluster takes to recover. It checks that time against a 30-second SLO.
 
 ```bash
 ./chaos_monkey.sh
 ```
 
-Wait for output showing recovery time and SLO result. Point out the `INC-*` incident directory that was created.
+The output shows the recovery time, the SLO result and a new `INC-*` incident directory.
 
-**Key talking point:** Demonstrates chaos engineering discipline, SLO-driven reliability, and automated MTTR measurement.
+## 3. Read the incident record
 
----
-
-## Minute 2-2.5: Incident Artifacts
-
-**What to say:** "Every incident generates a full audit trail. Here is the result JSON, a narrative report, and a cluster snapshot captured at the time of failure."
-
-**What to show:**
+Each incident has a machine-readable result, a written report and a snapshot of the cluster at the time of failure.
 
 ```bash
 ls incidents/INC-*/
@@ -70,18 +52,11 @@ cat incidents/INC-*/report.md
 ls incidents/INC-*/snapshot-pre/
 ```
 
-**Key talking point:** Demonstrates incident documentation discipline and the closed-loop artifact chain.
+## 4. Send an alert
 
----
-
-## Minute 2.5-3: Alert Webhook + Summary
-
-**What to say:** "Alerts are captured by a webhook receiver that records context without triggering remediation. All remediation is operator-invoked with dry-run support. Let me run the experiment summary."
-
-**What to show:**
+The webhook receiver records alert context and never starts a fix by itself. You run remediation scripts yourself, and each one has a dry-run mode.
 
 ```bash
-# Quick webhook demo
 python3 scripts/alert_webhook_receiver.py --port 9095 &
 sleep 1
 curl -X POST http://localhost:9095/alert \
@@ -89,17 +64,18 @@ curl -X POST http://localhost:9095/alert \
   -d '{"receiver":"webhook-local","status":"firing","alerts":[{"status":"firing","labels":{"alertname":"HighPodRestartRate","namespace":"default","severity":"warning"},"annotations":{"summary":"High pod restart rate detected"},"startsAt":"2026-04-22T10:00:00Z"}]}'
 ls incidents/INC-*-HighPodRestartRate/alert-context.json
 kill %1 2>/dev/null
+```
 
-# Summary
+## 5. Summarize the runs
+
+```bash
 python3 scripts/summarize_experiments.py
 ```
 
-**Key talking point:** Demonstrates safety-first automation, audit logging, and the full experiment lifecycle.
+This collects every incident directory into `incidents/experiment-summary.md`.
 
----
+## Next
 
-## Closing
-
-**What to say:** "That is the full loop: declarative config, chaos validation, incident capture, operator-gated remediation, and audit trail. The same manifests migrate to EKS with minimal changes."
-
-**Key talking point:** Production readiness and platform portability.
+- [Architecture](architecture.md)
+- [Remediation contract](remediation-contract.md)
+- [AWS deployment plan](aws-deployment-plan.md)
