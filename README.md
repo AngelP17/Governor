@@ -322,6 +322,7 @@ Controls mapped to repo artifacts with risk reduction explanations and known bou
 
 #### Guided Walkthrough
 Five steps from a healthy cluster through failure injection, detection and recovery to the audit trail. Open `/demo` in the UI.
+![Guided walkthrough](ui/docs/ui-screenshots/09-demo.png)
 
 #### Postmortem Generator
 One-click draft postmortem from any incident detail page, with copy and download as `.md`.
