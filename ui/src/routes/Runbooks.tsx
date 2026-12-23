@@ -65,7 +65,7 @@ export function Runbooks() {
     try {
       const res = await api.runbookDryRun(selected.id);
       setResult(res);
-      push({ title: "Dry run completed", description: res.message, variant: "info" });
+      push({ title: "Dry run preview", description: res.message, variant: "info" });
       await refreshHistory();
     } catch (e) {
       const message = e instanceof Error ? e.message : "Dry-run failed";
@@ -84,13 +84,13 @@ export function Runbooks() {
     try {
       const res = await api.runbookExecute(selected.id);
       setResult(res);
-      const variant = res.status === "executed" ? "success" : res.status === "manual_required" ? "warning" : "info";
-      push({ title: `${selected.title} executed`, description: res.message, variant });
+      const variant = res.status === "simulated" ? "info" : res.status === "manual_required" ? "warning" : "info";
+      push({ title: `${selected.title} simulated`, description: res.message, variant });
       await refreshHistory();
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Execution failed";
+      const message = e instanceof Error ? e.message : "Simulation failed";
       setError(message);
-      push({ title: "Execution failed", description: message, variant: "error" });
+      push({ title: "Simulation failed", description: message, variant: "error" });
     } finally {
       setLoading(false);
     }
@@ -100,7 +100,7 @@ export function Runbooks() {
 
   return (
     <div className="mx-auto max-w-[1400px]">
-      <SectionHeader eyebrow="Runbook Console" title="Alerts mapped to operating procedures" description="Runbooks connect symptoms to safe checks, remediation scripts, validation commands, and escalation criteria." />
+      <SectionHeader eyebrow="Runbook Console" title="Alerts mapped to operating procedures" description="Runbooks connect alerts to checks, scripts and validation commands. Buttons here only simulate a run. Copy the command to act on a cluster." />
       <div className="grid gap-5 xl:grid-cols-[0.85fr_1.15fr]">
         <div className="grid gap-4">
           {runbooks.map((runbook) => (
@@ -140,7 +140,7 @@ export function Runbooks() {
           </div>
           <div className="mt-6 flex flex-wrap gap-2">
             <button disabled={loading || !selected.supports_dry_run} onClick={runDryRun} className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-sky-300/35 bg-sky-300/10 px-4 py-2.5 text-sm font-semibold text-sky-100 transition enabled:hover:border-sky-200/60 enabled:active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"><Play size={16} />Dry Run</button>
-            <button disabled={loading || !selected.script} onClick={runExecute} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-300 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"><Lightning size={16} weight="fill" />Execute</button>
+            <button disabled={loading || !selected.script} onClick={runExecute} className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-300 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"><Lightning size={16} weight="fill" />Simulate</button>
             <CopyButton value={commandFor(selected)} />
             <CopyButton value="kubectl get events -n default --sort-by='.lastTimestamp' | head -30" label="Copy validation command" />
           </div>
@@ -173,14 +173,14 @@ export function Runbooks() {
       <section className="mt-6">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-xl font-semibold text-white"><TerminalWindow size={20} className="text-sky-200" />Execution history</h2>
-            <p className="mt-1 text-sm text-slate-400">Last 8 runs for this runbook. Includes who triggered it, duration, exit code, and output excerpt.</p>
+            <h2 className="flex items-center gap-2 text-xl font-semibold text-white"><TerminalWindow size={20} className="text-sky-200" />Simulated run history</h2>
+            <p className="mt-1 text-sm text-slate-400">Previews and simulated runs from this console. Older rows are samples.</p>
           </div>
           <span className="rounded-full border border-line bg-slate-950/45 px-3 py-1 font-mono text-xs text-slate-300">{history.length} ENTRIES</span>
         </div>
         {history.length === 0 ? (
           <div className="rounded-2xl border border-line bg-panel/80 p-8 text-sm text-slate-400">
-            No runs recorded for this runbook yet. Trigger a Dry Run or Execute to populate the audit trail.
+            No runs recorded for this runbook yet. Press Dry Run or Simulate to add one.
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-line bg-panel/80">
@@ -205,7 +205,7 @@ export function Runbooks() {
                       <td className="px-4 py-3">
                         <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${entry.action === "execute" ? "border-emerald-300/30 bg-emerald-300/10 text-emerald-100" : "border-sky-300/30 bg-sky-300/10 text-sky-100"}`}>
                           {entry.action === "execute" ? <Lightning size={12} weight="fill" /> : <Play size={12} />}
-                          {entry.action.toUpperCase()}
+                          {entry.action === "execute" ? "SIMULATED" : "PREVIEW"}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-300">{entry.status}</td>

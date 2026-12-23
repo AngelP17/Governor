@@ -27,7 +27,6 @@ const tooltipStyle = { background: "#0D1117", border: "1px solid rgba(148,163,18
 
 export function SLOs() {
   const [slos, setSlos] = useState<SLOItem[]>(demoSLOs);
-  const [mode, setMode] = useState<"live" | "demo">("demo");
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(true);
   const [range, setRange] = useState<TimeRange>("24h");
@@ -39,7 +38,6 @@ export function SLOs() {
       if (result.data && Array.isArray(result.data) && result.data.length > 0) {
         setSlos(result.data);
       }
-      setMode(result.mode);
       setError(result.error);
       setLoading(false);
     });
@@ -68,7 +66,7 @@ export function SLOs() {
       <SectionHeader
         eyebrow="SLO and Error Budget"
         title="Reliability contract"
-        description="These indicators keep the demo tied to SRE outcomes: reachability, recovery speed, correctness, and responsiveness."
+        description="Targets for reachability, recovery speed, errors and latency. Current values and trends are sample data. Measured values live in Prometheus and Grafana."
       />
       {error ? <div className="mb-5"><ApiOfflineState /></div> : null}
 
@@ -76,7 +74,7 @@ export function SLOs() {
         <div className="flex items-center gap-2 text-sm text-slate-300">
           <ChartLine size={18} className="text-sky-200" />
           <span>Trend window</span>
-          <StatusBadge status="observing">{String(mode).toUpperCase()}</StatusBadge>
+          <StatusBadge status="observing">SAMPLE DATA</StatusBadge>
         </div>
         <div className="inline-flex rounded-xl border border-line bg-slate-950/45 p-1" role="tablist" aria-label="SLO trend time range">
           {RANGES.map((option) => (

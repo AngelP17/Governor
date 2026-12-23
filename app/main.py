@@ -1,7 +1,7 @@
 """
 The Governor - FastAPI Application
 
-A lightweight, production-ready API designed for SRE demonstrations:
+A small API for reliability practice on a local cluster:
 - Health checks for Kubernetes liveness/readiness probes
 - Prometheus metrics for observability
 - Chaos injection endpoint for testing self-healing
@@ -71,7 +71,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="The Governor",
-    description="A production-grade API for SRE demonstrations",
+    description="A small API for reliability practice on a local cluster",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -191,7 +191,7 @@ async def simulate_crash(mode: str = "immediate", probability: float = 1.0):
     Chaos engineering endpoint for testing self-healing.
 
     Modes:
-    - "immediate": Instantly returns 500 error
+    - "immediate": Returns one 500 error. The pod keeps running
     - "degraded": Enables probabilistic failures on /health
     - "reset": Disables chaos mode
 
@@ -205,7 +205,7 @@ async def simulate_crash(mode: str = "immediate", probability: float = 1.0):
         curl -X POST "http://localhost:8080/simulate-crash?mode=reset"
     """
     if mode == "immediate":
-        # Immediate crash - triggers liveness probe failure
+        # One 500 response. It does not affect /health or the liveness probe
         REQUEST_COUNT.labels(
             method="POST", endpoint="/simulate-crash", status=500
         ).inc()

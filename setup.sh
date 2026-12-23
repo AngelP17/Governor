@@ -54,7 +54,7 @@ print_banner() {
     echo "║               ███████╗██║███████╗██║ ╚████║╚██████╗███████╗           ║"
     echo "║               ╚══════╝╚═╝╚══════╝╚═╝  ╚═══╝ ╚═════╝╚══════╝           ║"
     echo "║                                                                       ║"
-    echo "║           Production-Grade SRE Lab with Self-Healing K8s              ║"
+    echo "║           Local Kubernetes reliability lab                            ║"
     echo "║                                                                       ║"
     echo "╚═══════════════════════════════════════════════════════════════════════╝"
     echo -e "${NC}"
