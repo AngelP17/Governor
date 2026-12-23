@@ -1,6 +1,6 @@
 # AWS Deployment Plan
 
-Mapping the local k3d lab to production-grade EKS deployment
+Mapping the local k3d lab to EKS. This is a plan. None of it has been built.
 
 ## Overview
 

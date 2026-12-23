@@ -40,7 +40,7 @@ export function Replay() {
 
   return (
     <div className="mx-auto max-w-[1460px]">
-      <SectionHeader eyebrow="Incident Replay" title="Pod failure recovery, step by step" description="A deterministic replay of the closed-loop workflow: failure, detection, context capture, runbook selection, recovery, validation, and audit." action={<StatusBadge status={status}>{phase.status.toUpperCase()}</StatusBadge>} />
+      <SectionHeader eyebrow="Incident Replay" title="Pod failure recovery, step by step" description="A scripted example of the incident workflow, not a recording: failure, detection, context capture, runbook selection, recovery, validation, and audit." action={<StatusBadge status={status}>{phase.status.toUpperCase()}</StatusBadge>} />
       <div className="grid gap-5 xl:grid-cols-[1.4fr_0.8fr]">
         <div className="rounded-2xl border border-line bg-panel/82 p-5">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

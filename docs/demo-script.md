@@ -1,18 +1,17 @@
 # Guided demo
 
-Break a pod on a local cluster, watch Kubernetes recover it, and read the records Governor leaves behind. It takes about five minutes once the cluster is up.
+Break a pod on a local cluster, watch Kubernetes recover it, and read the records Governor leaves behind. It takes a few minutes once the cluster is up.
 
 ## Set up
 
 ```bash
-k3d cluster create governor || true
-kubectl apply -k k8s/
-argocd app sync governor
+./setup.sh
+export KUBECONFIG="$PWD/.governor/kubeconfig"
 # Port-forwards
-kubectl port-forward svc/prometheus-operated 9090:9090 &
-kubectl port-forward svc/grafana 3000:3000 &
-# Start load generator
-kubectl apply -f k8s/load-generator.yaml
+kubectl port-forward -n monitoring svc/prometheus-kube-prometheus-prometheus 9090:9090 &
+kubectl port-forward -n monitoring svc/prometheus-grafana 3000:80 &
+# In another terminal, keep some traffic flowing
+./generate-load.sh
 ```
 
 Check that all three pods show `Running` and `1/1 Ready`:
@@ -28,7 +27,7 @@ Three replicas of a stateless app sit behind a Deployment with rolling updates, 
 ```bash
 kubectl get pods -o wide
 kubectl top pods
-argocd app get governor
+kubectl -n argocd get application governor
 ```
 
 ## 2. Inject a failure

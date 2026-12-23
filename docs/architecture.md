@@ -184,7 +184,7 @@ flowchart TB
     UPDATE --> COMMIT["Auto-commit to Git<br/>new image SHA"]
     COMMIT --> ARGO["ArgoCD detects change<br/>polls every 3 min"]
     ARGO --> ROLLING["Rolling Update<br/>maxSurge: 1, maxUnavailable: 0"]
-    ROLLING --> READY["All 3 replicas Ready<br/>zero downtime"]
+    ROLLING --> READY["All 3 replicas Ready<br/>no pod removed first"]
 
     style SCAN fill:#fff3e0,stroke:#f57c00,stroke-width:2px
     style BLOCK fill:#ffebee,stroke:#c62828,stroke-width:2px
@@ -200,29 +200,25 @@ Six-phase auditable lifecycle for every chaos experiment. Each phase produces tr
 
 ```mermaid
 sequenceDiagram
-    participant PROM as Prometheus
     participant CM as chaos_monkey.sh
     participant SNAP as capture_incident_snapshot.sh
-    participant RB as Runbook
     participant K8S as Kubernetes
     participant REPORT as generate_incident_report.py
 
-    PROM->>CM: 1. Detect anomaly (alert fires)
-    CM->>CM: Create incident ID: INC-20260422...
+    CM->>CM: 1. Create incident ID: INC-20260422...
     CM->>K8S: Terminate victim pod
-    CM->>SNAP: 2. Capture pre-recovery snapshot
+    CM->>SNAP: 2. Capture snapshot right after the delete
     SNAP-->>CM: snapshot-pre/ (pods, events, logs, resources)
-    CM->>RB: 3. Look up runbook via alert-runbook-map.yaml
-    K8S->>K8S: 4. Recover: Deployment controller creates replacement pod
+    K8S->>K8S: 3. Recover: Deployment controller creates replacement pod
     K8S-->>CM: Pod Ready, recovery_time measured
-    CM->>SNAP: 5. Capture post-recovery snapshot
+    CM->>SNAP: 4. Capture post-recovery snapshot
     SNAP-->>CM: snapshot-post/ (pods, events, logs, resources)
     CM->>CM: Validate: recovery_time vs SLO (30s)
     CM->>CM: Write result.json
-    CM->>REPORT: 6. Generate report.md
+    CM->>REPORT: 5. Generate report.md
     REPORT-->>CM: report.md with SLO verdict + runbook link
 
-    Note over PROM,REPORT: Artifacts archived in incidents/INC-20260422.../
+    Note over CM,REPORT: Artifacts archived in incidents/INC-20260422.../
 ```
 
 ---
@@ -397,7 +393,7 @@ sequenceDiagram
     K8S-->>ARGO: all replicas healthy
     ARGO-->>GH: sync status: Healthy + Synced
 
-    Note over DEV,K8S: Zero-downtime delivery via GitOps
+    Note over DEV,K8S: Delivery through Git
 ```
 
 ---
@@ -528,7 +524,6 @@ flowchart TB
 ## Related
 
 - [Remediation Contract](remediation-contract.md)
-- [Production SRE Alignment](production-sre-alignment.md)
 - [Guided Demo](demo-script.md)
 - [Alert Webhook Demo](alert-webhook-demo.md)
 - [Operational Feedback Loop](operational-feedback-loop.md) - Full incident lifecycle documentation
@@ -538,6 +533,5 @@ flowchart TB
 - [DNS Failure Runbook](../runbooks/dns-failure.md)
 - [Deployment Rollback Runbook](../runbooks/deployment-rollback.md)
 - [Post-Incident Review Template](postmortem-template.md)
-- [Final Validation Report](final-validation-report.md)
 - [Policy-as-Code](../policy/README.md)
 - [Sample Artifacts](sample-artifacts/README.md)

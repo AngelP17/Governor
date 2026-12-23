@@ -1,6 +1,6 @@
 # Governor UI
 
-Governor UI is a local-first reliability control plane for practicing Kubernetes failure recovery, SLO validation, incident context capture, runbook mapping, and auditability. It converts the repo's scripts, manifests, metrics, and incident artifacts into one guided operational surface.
+Governor UI is a local-first reliability control plane for practicing Kubernetes failure recovery, SLO validation, incident context capture, runbook mapping, and auditability. It is a walkthrough on sample data. It does not read the cluster, and its runbook buttons only simulate a run.
 
 ## What it shows
 
@@ -39,7 +39,7 @@ cd ui
 VITE_API_BASE_URL=http://localhost:8080 npm run dev
 ```
 
-The UI attempts live calls to `http://localhost:8080/platform/*`. If those calls fail, it automatically shows realistic demo data with a visible Demo Data state.
+The UI attempts live calls to `http://localhost:8080/platform/*`. If those calls fail, it shows built-in sample data and marks the API as offline.
 
 ## Build and verify
 

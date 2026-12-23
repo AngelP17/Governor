@@ -24,7 +24,7 @@ export function Controls() {
 
   return (
     <div className="mx-auto max-w-[1400px]">
-      <SectionHeader eyebrow="Policy and Production Controls" title="Controls mapped to repo artifacts" description="The value here is not claiming production hosting. It is showing the concrete controls, the risks they reduce, and the boundaries that remain." />
+      <SectionHeader eyebrow="Policy and Production Controls" title="Controls mapped to repo artifacts" description="Each control, the file that defines it, the risk it lowers and what it does not cover." />
       {error ? <div className="mb-5"><ApiOfflineState /></div> : null}
       <div className="grid gap-6">
         {Object.entries(grouped).map(([category, items]) => (

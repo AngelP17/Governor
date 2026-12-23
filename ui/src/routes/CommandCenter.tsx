@@ -109,7 +109,8 @@ export function CommandCenter() {
       >
         <div className="rounded-[1.5rem] border border-line bg-panel/85 p-6 shadow-surface md:p-8">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={mode === "live" ? "healthy" : "observing"}>{mode === "live" ? "LIVE CLUSTER" : "DEMO DATA"}</StatusBadge>
+            <StatusBadge status={mode === "live" ? "healthy" : "observing"}>{mode === "live" ? "API CONNECTED" : "API OFFLINE"}</StatusBadge>
+            <StatusBadge status="observing">SAMPLE DATA</StatusBadge>
             <StatusBadge status={summary.status}>{summary.status === "healthy" ? "HEALTHY" : "RECOVERED"}</StatusBadge>
             <StatusBadge status={summary.slo.mttr.status === "met"} />
           </div>
@@ -146,7 +147,7 @@ export function CommandCenter() {
           <div className="rounded-2xl border border-line bg-panel/80 p-5">
             <p className="text-sm font-medium text-slate-300">Deployment state</p>
             <p className="mt-4 font-mono text-4xl font-semibold text-white">{summary.replicas.ready}/{summary.replicas.desired}</p>
-            <p className="mt-3 text-sm text-slate-400">FastAPI replicas ready in namespace <span className="font-mono text-slate-200">{summary.namespace}</span>.</p>
+            <p className="mt-3 text-sm text-slate-400">Sample value. FastAPI replicas ready in namespace <span className="font-mono text-slate-200">{summary.namespace}</span>.</p>
           </div>
           <div className="rounded-2xl border border-line bg-panel/80 p-5">
             <p className="text-sm font-medium text-slate-300">Delivery and controls</p>
@@ -154,7 +155,7 @@ export function CommandCenter() {
               <StatusBadge status={summary.gitops.status}>ARGOCD {String(summary.gitops.status).toUpperCase()}</StatusBadge>
               <StatusBadge status={summary.policy.status}>POLICY {String(summary.policy.status).toUpperCase()}</StatusBadge>
             </div>
-            <p className="mt-4 text-sm leading-6 text-slate-400">GitOps sync and policy gates are shown as production-readiness signals, not vanity status lights.</p>
+            <p className="mt-4 text-sm leading-6 text-slate-400">Sample values. This page does not query Argo CD or the policy checks.</p>
           </div>
         </div>
       </motion.section>
@@ -174,7 +175,7 @@ export function CommandCenter() {
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-xl font-semibold text-white">Chaos experiment log</h2>
-            <p className="mt-1 text-sm text-slate-400">Recorded triggers and resets with calculated MTTR.</p>
+            <p className="mt-1 text-sm text-slate-400">Triggers and resets of the API health check. The time runs from your trigger to your reset.</p>
           </div>
           <StatusBadge status={chaosHistory.length > 0 ? "observing" : "pending"}>{chaosHistory.length} ENTRIES</StatusBadge>
         </div>

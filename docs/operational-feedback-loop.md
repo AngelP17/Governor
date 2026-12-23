@@ -1,6 +1,8 @@
 # Operational Feedback Loop
 
-Closed-loop incident workflow: detect, snapshot, runbook, recover, validate, audit
+The incident workflow: detect, snapshot, runbook, recover, validate, audit.
+
+Most steps are joined by a person. `chaos_monkey.sh` does the snapshot, timing and report for the pod it deletes itself, and does not wait for an alert. The webhook receiver saves a snapshot when Alertmanager calls it. Nothing picks a runbook or runs a fix automatically.
 
 ## Workflow Sequence
 
@@ -63,7 +65,7 @@ Kubernetes self-healing (Deployments, ReplicaSets) or manual remediation restore
 
 - Pod crashes: automatic restart via restart policy
 - OOM kills: resource limit adjustment
-- Node failures: rescheduling via cluster autoscaler
+- Node failures: pods move to the remaining nodes
 - Config errors: rollback via ArgoCD sync
 
 ### 5. Validate

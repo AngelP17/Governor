@@ -156,9 +156,8 @@ watch kubectl get pods -l app=governor
 
 **Expected Result**:
 - Pod is killed
-- New pod starts within ~2 seconds
-- Pod becomes ready in ~8 seconds
-- No user-facing downtime (other 2 pods still serving)
+- A new pod starts and becomes ready, usually well inside 30 seconds
+- The other 2 pods keep serving
 
 ### Experiment 2: Automated Chaos Demo
 ```bash
@@ -186,8 +185,7 @@ After running, an `incidents/INC-*` directory is created containing:
 - Run the script
 - Observe:
   - Pod count drops from 3 to 2, then back to 3
-  - Brief spike in response time (if any)
-  - No increase in error rate (the 2 healthy pods handle traffic)
+  - Any change in response time and error rate
 
 ### Experiment 3: Sustained Load During Chaos
 ```bash
@@ -265,7 +263,7 @@ time (kubectl delete pod -l app=governor --grace-period=0 --force && \
       kubectl wait --for=condition=ready pod -l app=governor --timeout=60s)
 ```
 
-**Target**: Recovery in < 10 seconds
+**Target**: Recovery in < 30 seconds
 
 ---
 
@@ -296,7 +294,7 @@ When CI/CD pushes a new image:
 2. Commits to Git with new image SHA
 3. ArgoCD detects the change within ~3 minutes
 4. ArgoCD triggers rolling update
-5. Pods are replaced one-by-one (zero downtime)
+5. Pods are replaced one by one
 
 ### Manual Sync
 If you make manual changes to manifests:

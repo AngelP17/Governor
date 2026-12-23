@@ -210,13 +210,13 @@ def _synthetic_runbook_history() -> list[dict[str, Any]]:
     base = datetime(2026, 4, 22, 15, 30, 45, tzinfo=timezone.utc)
     rows: list[dict[str, Any]] = []
     samples: list[dict[str, Any]] = [
-        ("pod-crash", "Pod Crash Recovery", "execute", "executed", 12400, 0),
+        ("pod-crash", "Pod Crash Recovery", "execute", "simulated", 12400, 0),
         ("pod-crash", "Pod Crash Recovery", "dry-run", "dry_run_simulated", 480, 0),
-        ("pod-crash", "Pod Crash Recovery", "execute", "executed", 21000, 0),
-        ("deployment-rollback", "Deployment Rollback", "execute", "executed", 28000, 0),
-        ("high-latency", "High Latency", "execute", "executed", 18500, 0),
+        ("pod-crash", "Pod Crash Recovery", "execute", "simulated", 21000, 0),
+        ("deployment-rollback", "Deployment Rollback", "execute", "simulated", 28000, 0),
+        ("high-latency", "High Latency", "execute", "simulated", 18500, 0),
         ("pod-crash", "Pod Crash Recovery", "dry-run", "dry_run_simulated", 510, 0),
-        ("pod-crash", "Pod Crash Recovery", "execute", "executed", 14200, 0),
+        ("pod-crash", "Pod Crash Recovery", "execute", "simulated", 14200, 0),
         ("dns-failure", "DNS Failure", "execute", "manual_required", 800, 1),
     ]
     for index, (rid, title, action, status, duration_ms, exit_code) in enumerate(samples):
@@ -255,7 +255,7 @@ def _excerpt_for(runbook_id: str, status: str) -> str:
 
 
 def _slo_series(range_value: Literal["1h", "24h", "7d"]) -> dict[str, Any]:
-    """Return a deterministic but realistic-looking SLO time series."""
+    """Return sample SLO points from a fixed seed. Nothing here is measured."""
     if range_value == "1h":
         bucket_count = 12
         label_prefix = "T-"
@@ -312,6 +312,8 @@ def _postmortem_markdown(incident: dict[str, Any]) -> str:
     started_at = incident.get("started_at", "2026-04-22T15:30:45Z")
     return f"""# Postmortem: {incident['id']}
 
+> Template. Only the incident ID, title, duration and SLO result come from the incident record. Every other value is sample text to replace.
+
 ## Summary
 {incident.get('title', 'Pod failure recovery test')} on service `{incident.get('service', 'governor')}` in namespace `{incident.get('namespace', 'default')}` recovered in {duration} seconds. The MTTR objective of under 30 seconds was {'met' if slo_met else 'breached'}.
 
@@ -359,15 +361,16 @@ The chaos workflow terminated one FastAPI pod. The Deployment controller detecte
 - incidents/{incident['id']}/remediation.log
 - incidents/{incident['id']}/remediation-decision.json
 
-_Generated automatically by the Governor control plane. Edit before publishing._
+_Template from Governor. Replace the sample values before use._
 """
 
 
 @router.get("/summary")
 async def platform_summary() -> dict[str, Any]:
+    """Sample summary. Only the chaos status and the latest incident are real."""
     latest = _list_incidents()[0]
     return {
-        "mode": "live",
+        "mode": "demo",
         "status": "healthy" if not CHAOS_MODE["enabled"] else "degraded",
         "service": "governor",
         "namespace": "default",
@@ -608,7 +611,7 @@ async def platform_runbook_dry_run(runbook_id: str) -> dict[str, Any]:
     output = (
         f"[DRY RUN] Would execute: {command}\n"
         f"[DRY RUN] Steps: check pods -> capture events -> verify readiness -> log result\n"
-        f"[DRY RUN] No changes applied."
+        f"[DRY RUN] Preview only. The script was not called."
     )
     duration_ms = int((time.monotonic() - started_monotonic) * 1000) or 480
     _record_runbook(
@@ -625,7 +628,7 @@ async def platform_runbook_dry_run(runbook_id: str) -> dict[str, Any]:
     return {
         "runbook_id": runbook_id,
         "status": "dry_run_simulated",
-        "message": f"Dry-run completed for {runbook['title']}.",
+        "message": f"Dry-run preview for {runbook['title']}. The script was not called.",
         "command": command,
         "output": output,
     }
@@ -633,6 +636,7 @@ async def platform_runbook_dry_run(runbook_id: str) -> dict[str, Any]:
 
 @router.post("/runbooks/{runbook_id}/execute", response_model=RunbookActionResponse)
 async def platform_runbook_execute(runbook_id: str) -> dict[str, Any]:
+    """Simulate a runbook. The API never runs a script or touches a cluster."""
     runbooks = await platform_runbooks()
     runbook = next((r for r in runbooks if r["id"] == runbook_id), None)
     if not runbook:
@@ -661,18 +665,16 @@ async def platform_runbook_execute(runbook_id: str) -> dict[str, Any]:
         }
     command = f"{runbook['script']} incidents/INC-20260422153045"
     output = (
-        f"[EXECUTE] {command}\n"
-        f"[OK] Pods checked: 3/3 ready\n"
-        f"[OK] Events reviewed: no anomalies\n"
-        f"[OK] Readiness verified\n"
-        f"[OK] Result logged to incidents/INC-20260422153045/remediation.log"
+        f"[SIMULATED] {command}\n"
+        f"[SIMULATED] Steps: check pods -> review events -> verify readiness -> log result\n"
+        f"[SIMULATED] The script was not called. Run it from a shell to act on a cluster."
     )
     duration_ms = int((time.monotonic() - started_monotonic) * 1000) or 12400
     _record_runbook(
         runbook_id,
         runbook["title"],
         "execute",
-        "executed",
+        "simulated",
         command,
         output,
         started_at,
@@ -681,8 +683,8 @@ async def platform_runbook_execute(runbook_id: str) -> dict[str, Any]:
     )
     return {
         "runbook_id": runbook_id,
-        "status": "executed",
-        "message": f"Executed {runbook['title']} remediation.",
+        "status": "simulated",
+        "message": f"Simulated {runbook['title']}. The script was not called.",
         "command": command,
         "output": output,
     }
