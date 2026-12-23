@@ -1,6 +1,6 @@
 # Sample Artifacts
 
-This directory contains static, curated examples of the artifacts produced by the incident workflow. These are committed to the repository as reviewer-facing references.
+This directory contains static, curated examples of the artifacts produced by the incident workflow. These are committed to the repository as references.
 
 Generated incident data lives in `incidents/INC-*/` and is gitignored — only `incidents/.gitkeep` is tracked.
 

@@ -1,6 +1,6 @@
 # Governor UI
 
-Governor UI is a local-first reliability control plane for demonstrating Kubernetes failure recovery, SLO validation, incident context capture, runbook mapping, and auditability. It converts the repo's scripts, manifests, metrics, and incident artifacts into a guided operational surface for Platform/SRE portfolio review.
+Governor UI is a local-first reliability control plane for practicing Kubernetes failure recovery, SLO validation, incident context capture, runbook mapping, and auditability. It converts the repo's scripts, manifests, metrics, and incident artifacts into one guided operational surface.
 
 ## What it shows
 
@@ -89,7 +89,7 @@ make summary
 
 ## Interpreting the command center
 
-The first screen answers five reviewer questions: is the platform healthy, what failed, what evidence exists, what recovered it, and whether the SLO was met. It complements Grafana by showing operational workflow and audit narrative rather than rebuilding metric dashboards.
+The first screen answers five questions: is the platform healthy, what failed, what evidence exists, what recovered it, and whether the SLO was met. It complements Grafana by showing operational workflow and audit narrative rather than rebuilding metric dashboards.
 
 ## Screenshot refresh
 

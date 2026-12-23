@@ -19,7 +19,7 @@ export function Demo() {
   const step = steps[index];
   return (
     <div className="mx-auto max-w-[1200px]">
-      <SectionHeader title="Portfolio review mode" description="A five-part walkthrough for SRE, Platform, and Infrastructure hiring conversations." action={<StatusBadge status="observing">STEP {index + 1}/5</StatusBadge>} />
+      <SectionHeader title="Guided walkthrough" description="Follow one pod failure from a healthy cluster to an audited recovery." action={<StatusBadge status="observing">STEP {index + 1}/5</StatusBadge>} />
       <div className="rounded-[1.5rem] border border-line bg-panel/82 p-6 md:p-8">
         <div className="grid gap-8 md:grid-cols-[0.7fr_1.3fr]">
           <div className="space-y-3">
@@ -36,7 +36,7 @@ export function Demo() {
             transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
             className="min-w-0"
           >
-            <p className="font-mono text-xs text-slate-500">Reviewer path</p>
+            <p className="font-mono text-xs text-slate-500">Walkthrough</p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white md:text-4xl">{step[0]}</h1>
             <p className="mt-5 text-base leading-7 text-slate-300 md:text-lg md:leading-8">{step[1]}</p>
             <details className="mt-6 rounded-2xl border border-line bg-slate-950/45 p-5">

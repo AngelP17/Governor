@@ -27,7 +27,7 @@ _ACTOR = "on-call-demo"
 
 
 class ChaosExperimentResponse(BaseModel):
-    """Audit entry for local chaos controls shown in the portfolio UI."""
+    """Audit entry for local chaos controls shown in the UI."""
 
     id: str
     action: Literal["trigger", "reset"]
@@ -206,7 +206,7 @@ def _record_runbook(
 
 
 def _synthetic_runbook_history() -> list[dict[str, Any]]:
-    """Return demo runbook history for the local portfolio surface."""
+    """Return demo runbook history for the local UI."""
     base = datetime(2026, 4, 22, 15, 30, 45, tzinfo=timezone.utc)
     rows: list[dict[str, Any]] = []
     samples: list[dict[str, Any]] = [
